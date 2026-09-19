@@ -31,6 +31,14 @@ locals {
     }
   }
 
+  has_iam_users         = length(var.iam_users) > 0
+  has_explicit_iam_flag = anytrue([for f in var.database_flags : f.name == "cloudsql.iam_authentication"])
+  iam_auth_flags = local.has_iam_users && !local.has_explicit_iam_flag ? [{
+    name  = "cloudsql.iam_authentication"
+    value = "on"
+  }] : []
+  effective_database_flags = concat(local.iam_auth_flags, var.database_flags)
+
   // HA method using REGIONAL availability_type requires point in time recovery to be enabled
   point_in_time_recovery_enabled = var.availability_type == "REGIONAL" ? lookup(var.backup_configuration, "point_in_time_recovery_enabled", true) : lookup(var.backup_configuration, "point_in_time_recovery_enabled", false)
   backups_enabled                = var.availability_type == "REGIONAL" ? lookup(var.backup_configuration, "enabled", true) : lookup(var.backup_configuration, "enabled", false)
@@ -179,7 +187,7 @@ resource "google_sql_database_instance" "default" {
     pricing_plan          = var.pricing_plan
 
     dynamic "database_flags" {
-      for_each = var.database_flags
+      for_each = local.effective_database_flags
       content {
         name  = lookup(database_flags.value, "name", null)
         value = lookup(database_flags.value, "value", null)
@@ -303,12 +311,18 @@ resource "random_password" "additional_passwords" {
   }
 }
 
+data "google_secret_manager_secret_version" "user_password" {
+  count   = var.user_password_secret_id != null ? 1 : 0
+  project = var.project_id
+  secret  = var.user_password_secret_id
+}
+
 resource "google_sql_user" "default" {
   count    = var.enable_default_user ? 1 : 0
   name     = var.user_name
   project  = var.project_id
   instance = google_sql_database_instance.default.name
-  password = var.user_password == "" ? random_password.user-password[0].result : var.user_password
+  password = var.user_password_secret_id != null ? data.google_secret_manager_secret_version.user_password[0].secret_data : (var.user_password == "" ? random_password.user-password[0].result : var.user_password)
   depends_on = [
     null_resource.module_depends_on,
     google_sql_database_instance.default,

@@ -560,7 +560,8 @@ module "postgresql_secondary" {
 | region | The region of the Cloud SQL resources | `string` | `"us-central1"` | no |
 | name | The name of the Cloud SQL instance | `string` | n/a | yes |
 | database_version | The database version to use. Can be 9_6, 14, 15, 16, 17 | `string` | n/a | yes |
-| password_policy_config | Configure password policy for SQL users | `object` | n/a | yes |
+| password_policy_config | Configure password policy for SQL users | `object` | `{...}` | no |
+| user_password_secret_id | Secret Manager secret ID or version to retrieve default user password from (avoids plaintext in tfstate) | `string` | `null` | no |
 | tier | The tier for the Cloud SQL instance | `string` | `"db-f1-micro"` | no |
 | edition | The edition of the Cloud SQL instance (ENTERPRISE or ENTERPRISE_PLUS) | `string` | `null` | no |
 | availability_type | The availability type (ZONAL or REGIONAL) | `string` | `"ZONAL"` | no |

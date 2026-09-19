@@ -312,11 +312,23 @@ variable "password_validation_policy_config" {
 variable "password_policy_config" {
   description = "Default password policy for SQL users"
   type = object({
-    allowed_failed_attempts      = number
-    enable_failed_attempts_check = bool
-    enable_password_verification = bool
-    password_expiration_duration = string
+    allowed_failed_attempts      = optional(number, 5)
+    enable_failed_attempts_check = optional(bool, true)
+    enable_password_verification = optional(bool, true)
+    password_expiration_duration = optional(string, "7776000s")
   })
+  default = {
+    allowed_failed_attempts      = 5
+    enable_failed_attempts_check = true
+    enable_password_verification = true
+    password_expiration_duration = "7776000s"
+  }
+}
+
+variable "user_password_secret_id" {
+  description = "Secret Manager secret ID or secret version to retrieve default user password from (avoids plaintext in tfstate)"
+  type        = string
+  default     = null
 }
 
 variable "default_user_password_policy" {
